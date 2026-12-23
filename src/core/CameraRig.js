@@ -85,7 +85,7 @@ export class CameraRig {
       this.target.copy(p);
       this.roll = 0;
       this.fov = hangar ? 46 : 58;
-      wantShift = hangar ? 0.17 : 0.14;
+      wantShift = hangar ? 0.17 : -0.14; // the menu column is on the left, the hangar panel on the right
     }
 
     cam.up.set(0, 1, 0);
@@ -100,12 +100,9 @@ export class CameraRig {
     cam.fov = MathUtils.clamp(this.fov, 30, 105);
     const w = innerWidth;
     const h = innerHeight;
-    if (Math.abs(this.shift) > 0.002) cam.setViewOffset(w, h, this.shift * w * this.side, 0, w, h);
+    if (Math.abs(this.shift) > 0.002) cam.setViewOffset(w, h, this.shift * w, 0, w, h);
     else if (cam.view?.enabled) cam.clearViewOffset();
     cam.updateProjectionMatrix();
     cam.updateMatrixWorld();
   }
-
-  /** 1 puts the jet left of centre, -1 right of centre. */
-  side = 1;
 }
