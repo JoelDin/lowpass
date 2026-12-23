@@ -33,9 +33,10 @@ export class Game {
     this.autoQuality = settings.quality === 'auto';
     this.quality = params.get('quality') ?? (this.autoQuality ? 'high' : settings.quality);
 
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: this.quality === 'low', powerPreference: 'high-performance' });
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
+    if (this.autoQuality && !params.has('quality')) this.quality = this.guessQuality();
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(64, innerWidth / innerHeight, 0.5, 9000);
 
@@ -52,6 +53,14 @@ export class Game {
     this.jetHolder.rotation.order = 'YXZ';
     this.scene.add(this.jetHolder);
 
+    // Stands in for the real shadow on low quality: without it height is hard to judge.
+    this.blob = new THREE.Mesh(
+      new THREE.CircleGeometry(1, 24).rotateX(-Math.PI / 2),
+      new THREE.MeshBasicMaterial({ color: 0x02080c, transparent: true, opacity: 0.35, depthWrite: false, fog: false }),
+    );
+    this.blob.visible = false;
+    this.scene.add(this.blob);
+
     this.state = 'loading';
     this.mode = modeById('endless');
     this.time = 0;
@@ -62,6 +71,16 @@ export class Game {
     this.hud = {};
     this.bot = params.has('bot');
     this.bindEvents();
+  }
+
+  /** Starting point for "auto"; watchFrameRate() corrects it while playing. */
+  guessQuality() {
+    const gl = this.renderer.getContext();
+    const info = gl.getExtension('WEBGL_debug_renderer_info');
+    const name = String(info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER));
+    if (/swiftshader|llvmpipe|software|basic render/i.test(name) || matchMedia('(pointer: coarse)').matches) return 'low';
+    if (/intel(?!.*arc)|radeon (?:\(tm\) )?graphics|mali|adreno|powervr/i.test(name)) return 'medium';
+    return 'high';
   }
 
   newSeed() {
@@ -155,7 +174,7 @@ export class Game {
   onSetting(key, value) {
     if (key === 'quality') {
       this.autoQuality = value === 'auto';
-      this.applyQuality(this.autoQuality ? 'high' : value);
+      this.applyQuality(this.autoQuality ? this.guessQuality() : value);
     } else if (key === 'fullscreen') {
       if (value !== !!document.fullscreenElement) this.toggleFullscreen();
     } else if (key === 'master' || key === 'music' || key === 'sfx') this.applyVolumes();
@@ -717,6 +736,15 @@ export class Game {
     f.damage = this.state === 'playing' && this.maxHull > 1 && this.hull === 1 ? 0.5 : 0;
     if (this.state === 'menu') this.senseGround();
     fx.update(dt, f);
+
+    this.blob.visible = this.quality === 'low' && this.jetHolder.visible && this.altitude < 60;
+    if (this.blob.visible) {
+      const spread = 1 + this.altitude / 40;
+      this.blob.position.set(flight.position.x, f.surfaceY + 0.4, flight.position.z);
+      this.blob.scale.set(4.6 * spread * (0.35 + 0.65 * Math.abs(Math.cos(flight.bank))), 1, 5.5 * spread);
+      this.blob.rotation.y = -flight.yaw;
+      this.blob.material.opacity = 0.4 * (1 - this.altitude / 60);
+    }
   }
 
   updateAudio(real, paused) {
