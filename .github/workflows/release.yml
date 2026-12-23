@@ -1,0 +1,55 @@
+name: Release
+on:
+  push: { tags: ["v*"] }
+  workflow_dispatch:
+permissions: { contents: write }
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, app: "release/linux-unpacked/lowpass" }
+          - { os: windows-latest, app: "release/win-unpacked/LOWPASS.exe" }
+          - { os: macos-latest, app: "release/mac-arm64/LOWPASS.app/Contents/MacOS/LOWPASS" }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm test
+      - run: npm run dist
+        env: { CSC_IDENTITY_AUTO_DISCOVERY: "false" }
+      - name: Start the packaged game
+        shell: bash
+        timeout-minutes: 4
+        run: |
+          flags="--smoke-test --use-angle=swiftshader --enable-unsafe-swiftshader"
+          if [ "$RUNNER_OS" = Linux ]; then
+            xvfb-run -a "${{ matrix.app }}" --no-sandbox $flags
+          else
+            "${{ matrix.app }}" $flags
+          fi
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.os }}
+          path: |
+            release/*.exe
+            release/*.dmg
+            release/*.AppImage
+            release/*.deb
+            release/*.rpm
+            release/*.tar.gz
+          if-no-files-found: error
+  publish:
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: { path: files, merge-multiple: true }
+      - run: cd files && sha256sum * > SHA256SUMS.txt
+      - run: gh release create "$GITHUB_REF_NAME" files/* --title "LOWPASS $GITHUB_REF_NAME" --generate-notes
+        env: { GH_TOKEN: "${{ github.token }}" }

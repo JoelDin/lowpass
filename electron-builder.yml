@@ -24,7 +24,7 @@ linux:
   icon: electron/icon.png
   category: Game
   synopsis: Low and fast through an endless canyon
-  maintainer: JoelDin <JoelDin@users.noreply.github.com>
+  maintainer: JoelDin <145859686+JoelDin@users.noreply.github.com>
   target:
     - { target: AppImage, arch: [x64] }
     - { target: deb, arch: [x64] }
