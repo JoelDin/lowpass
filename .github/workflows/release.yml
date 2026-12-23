@@ -25,12 +25,13 @@ jobs:
         shell: bash
         timeout-minutes: 4
         run: |
-          flags="--smoke-test --use-angle=swiftshader --enable-unsafe-swiftshader"
-          if [ "$RUNNER_OS" = Linux ]; then
-            xvfb-run -a "${{ matrix.app }}" --no-sandbox $flags
-          else
-            "${{ matrix.app }}" $flags
-          fi
+          # No GPU on the Linux and Windows runners; the Mac ones have a virtual Metal device.
+          software="--use-angle=swiftshader --enable-unsafe-swiftshader"
+          case "$RUNNER_OS" in
+            Linux) xvfb-run -a "${{ matrix.app }}" --smoke-test --no-sandbox $software ;;
+            Windows) "${{ matrix.app }}" --smoke-test $software ;;
+            macOS) "${{ matrix.app }}" --smoke-test ;;
+          esac
       - uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.os }}

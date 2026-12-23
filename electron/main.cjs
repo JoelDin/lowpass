@@ -75,6 +75,7 @@ async function smokeTest() {
       return app.exit(0);
     }
   }
-  console.error('smoke test: the menu never appeared');
+  const page = await win.webContents.executeJavaScript('document.body.innerText.slice(0, 500)').catch(String);
+  console.error('smoke test: the menu never appeared.', page);
   return app.exit(1);
 }
