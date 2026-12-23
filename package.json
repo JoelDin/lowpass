@@ -1,0 +1,34 @@
+{
+  "name": "lowpass",
+  "productName": "LOWPASS",
+  "version": "1.0.0",
+  "description": "Fly a jet low and fast through an endless procedural canyon. Dodge falling rocks, thread bridges, skim the water.",
+  "author": "JoelDin",
+  "license": "MIT",
+  "type": "module",
+  "private": true,
+  "main": "electron/main.cjs",
+  "homepage": "https://github.com/JoelDin/lowpass",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/JoelDin/lowpass.git"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "start": "vite build && electron .",
+    "dist": "vite build && electron-builder --publish never"
+  },
+  "dependencies": {
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
+    "playwright-core": "^1.66.1",
+    "vite": "^8.4.5",
+    "vitest": "^5.1.2"
+  }
+}
