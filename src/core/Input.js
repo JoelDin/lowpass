@@ -1,4 +1,5 @@
 // Keyboard, mouse, gamepad and touch, merged into one stick.
+import { KeyAxis } from './KeyAxis.js';
 import { clamp } from './rng.js';
 import { stageSize, toStage } from './stage.js';
 
@@ -14,13 +15,15 @@ const ACTIONS = {
   Escape: 'pause', KeyP: 'pause', KeyM: 'mute', KeyF: 'fullscreen',
 };
 const DOUBLE_TAP = 260; // ms
-const curve = (v) => Math.sign(v) * Math.pow(Math.abs(v), 1.5);
+const REACH = 70; // finger travel for full stick, px
+const curve = (v, power = 1.5) => Math.sign(v) * Math.pow(Math.abs(v), power);
 
 export class Input {
   constructor(element, settings) {
     this.settings = settings;
     this.stick = { x: 0, y: 0, boost: false };
     this.held = new Set();
+    this.keys = { x: new KeyAxis(), y: new KeyAxis() };
     this.mouse = { x: 0, y: 0, active: false, boost: false };
     this.touch = { id: null, x0: 0, y0: 0, x: 0, y: 0, boost: false };
     this.pad = { buttons: [], navAt: 0 };
@@ -54,8 +57,11 @@ export class Input {
       const p = toStage(e.clientX, e.clientY);
       if (e.pointerType === 'touch') {
         if (e.pointerId === this.touch.id) {
-          this.touch.x = clamp((p.x - this.touch.x0) / 70, -1, 1);
-          this.touch.y = clamp((p.y - this.touch.y0) / 70, -1, 1);
+          // The centre trails a finger that goes too far, so turning back answers at once.
+          this.touch.x0 = clamp(this.touch.x0, p.x - REACH, p.x + REACH);
+          this.touch.y0 = clamp(this.touch.y0, p.y - REACH, p.y + REACH);
+          this.touch.x = (p.x - this.touch.x0) / REACH;
+          this.touch.y = (p.y - this.touch.y0) / REACH;
         }
         return;
       }
@@ -141,15 +147,16 @@ export class Input {
     const s = this.settings();
     const pad = this.readGamepad();
     // y is "screen down" for analogue devices, and forward/up keys climb.
-    let x = (this.isHeld('right') ? 1 : 0) - (this.isHeld('left') ? 1 : 0);
-    let y = (this.isHeld('down') ? 1 : 0) - (this.isHeld('up') ? 1 : 0);
+    const now = performance.now();
+    let x = this.keys.x.read((this.isHeld('right') ? 1 : 0) - (this.isHeld('left') ? 1 : 0), now);
+    let y = this.keys.y.read((this.isHeld('down') ? 1 : 0) - (this.isHeld('up') ? 1 : 0), now);
     if (pad && (pad.x || pad.y)) {
       x = curve(pad.x);
       y = curve(pad.y);
       this.mouse.active = false;
     } else if (this.touch.id !== null) {
-      x = this.touch.x;
-      y = this.touch.y;
+      x = curve(this.touch.x, 1.3);
+      y = curve(this.touch.y, 1.3);
     } else if (!x && !y && s.mouse && this.mouse.active) {
       x = curve(this.mouse.x);
       y = curve(this.mouse.y);

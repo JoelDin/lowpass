@@ -29,8 +29,8 @@ Funciona sin conexión. No está firmado con un certificado de pago, así que la
 
 ## Cómo se juega
 
-El mando elige una dirección: si lo sueltas, el avión vuelve solo a seguir el río. Si te lanzas contra el agua, se
-endereza y la roza en vez de estrellarse.
+El mando apunta el morro: cruza el cañón con un giro cerrado o lánzate en picado y cambia altura por velocidad. Si lo
+sueltas, el avión vuelve solo a seguir el río. Si te lanzas contra el agua, se endereza y la roza en vez de estrellarse.
 
 - **Cerca es mejor.** Pasar rozando sube el multiplicador hasta ×12 y recarga el turbo.
 - **Bajo es mejor.** Por encima del borde del cañón te ve el radar, y luego llega el misil.

@@ -1,5 +1,5 @@
 // A bot plays every mode faster than real time and reports what happened.
-// node tools/playtest.mjs <url> [game seconds per run] [seeds,comma,separated] [modes,comma,separated]
+// node tools/playtest.mjs <url> [game seconds per run] [seeds,comma,separated] [modes,comma,separated] [extra query, like &d=15000]
 import { chromium } from 'playwright-core';
 const [url, seconds = '90', seeds = '1,2', modes = 'endless,race,rockfall,daily,zen'] = process.argv.slice(2);
 const browser = await chromium.launch({
@@ -12,7 +12,7 @@ await Promise.all(seeds.split(',').map(async (seed) => {
   const page = await browser.newPage({ viewport: { width: 640, height: 360 } });
   page.on('pageerror', (e) => { failed = true; console.log('[pageerror]', e.stack || e.message); });
   page.on('console', (m) => m.type() === 'error' && console.log('[console]', m.text()));
-  await page.goto(`${url}?seed=${seed}&bot&quality=low`);
+  await page.goto(`${url}?seed=${seed}&bot${process.argv[6] ?? ''}&quality=low`);
   await page.waitForFunction(() => window.lowpass?.state === 'menu', null, { timeout: 60000 });
   for (const mode of modes.split(',')) {
     const r = await page.evaluate(([mode, seconds]) => {

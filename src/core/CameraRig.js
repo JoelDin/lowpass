@@ -1,5 +1,5 @@
-// Chase camera. It trails the jet a little so turns read on screen, and leans and
-// widens with speed. It never dips into the ground.
+// Chase camera. It swings and tips after the nose, a moment behind it, so turns and dives
+// read on screen, and leans and widens with speed. It never dips into the ground.
 import { Vector3, MathUtils } from 'three';
 import { clamp, damp, lerp } from './rng.js';
 
@@ -8,6 +8,10 @@ const VIEWS = {
   far: { back: 30, up: 9, look: 40, fov: 60 },
   nose: { back: -6.5, up: 0.6, look: 60, fov: 78 },
 };
+// Share of the nose's angle that the camera takes.
+const FOLLOW_YAW = 0.72;
+const FOLLOW_DIVE = 0.5;
+const FOLLOW_CLIMB = 0.5;
 const ORDER = ['chase', 'far', 'nose'];
 
 export class CameraRig {
@@ -17,6 +21,8 @@ export class CameraRig {
     this.mode = 'game'; // 'game' | 'menu' | 'hangar' | 'death'
     this.lagX = 0;
     this.lagY = 0;
+    this.yaw = null; // where it looks; null until the first frame of a run
+    this.pitch = 0;
     this.roll = 0;
     this.kick = 0;
     this.orbit = 0;
@@ -32,7 +38,8 @@ export class CameraRig {
   }
 
   snap() {
-    this.lagX = this.lagY = this.roll = this.kick = 0;
+    this.lagX = this.lagY = this.roll = this.kick = this.pitch = 0;
+    this.yaw = null;
   }
 
   update(dt, { flight, canyon, shake, shakeAmount, time }) {
@@ -43,27 +50,32 @@ export class CameraRig {
     if (this.mode === 'game') {
       const v = VIEWS[this.view];
       const heading = canyon.heading(flight.d + 25);
-      // Mostly look where the canyon goes, partly where the jet points.
-      const yaw = lerp(heading, flight.yaw, 0.45);
-      const fx = Math.sin(yaw);
-      const fz = -Math.cos(yaw);
+      // Look where the jet points, keeping an eye on where the canyon goes.
       const nose = this.view === 'nose';
+      const wantYaw = lerp(heading, flight.yaw, nose ? 0.9 : FOLLOW_YAW);
+      const wantPitch = flight.pitch * (nose ? 0.95 : flight.pitch < 0 ? FOLLOW_DIVE : FOLLOW_CLIMB);
+      this.yaw = this.yaw === null ? wantYaw : this.yaw + (wantYaw - this.yaw) * damp(nose ? 16 : 7.5, dt);
+      this.pitch += (wantPitch - this.pitch) * damp(nose ? 16 : wantPitch > this.pitch ? 10 : 6.5, dt); // up first: see what comes
+      const level = Math.cos(this.pitch);
+      const rise = Math.sin(this.pitch);
+      const fx = Math.sin(this.yaw) * level;
+      const fz = -Math.cos(this.yaw) * level;
       const lag = nose ? 0 : 1;
-      this.lagX += ((flight.lat * 0.085) * lag - this.lagX) * damp(5, dt);
-      this.lagY += ((flight.climb * 0.075) * lag - this.lagY) * damp(5, dt);
+      this.lagX += ((flight.lat * 0.05) * lag - this.lagX) * damp(5, dt);
+      this.lagY += ((flight.climb * 0.04) * lag - this.lagY) * damp(5, dt);
       this.kick += ((flight.boosting ? 1 : 0) - this.kick) * damp(flight.boosting ? 5 : 2.2, dt);
       const back = v.back + this.kick * (nose ? 0 : 3.5);
       cam.position.set(
         p.x - fx * back + fz * this.lagX,
-        p.y + v.up - this.lagY,
+        p.y + v.up - rise * back - this.lagY,
         p.z - fz * back - fx * this.lagX,
       );
       if (!nose) {
         const floor = Math.max(canyon.surface(cam.position.x, cam.position.z), 0) + 2.1;
         if (cam.position.y < floor) cam.position.y = floor;
       }
-      this.target.set(p.x + fx * v.look, p.y + (nose ? flight.pitch * 60 : 1.6 + flight.climb * 0.16), p.z + fz * v.look);
-      this.roll += (-flight.bank * (nose ? 0.55 : 0.24) - this.roll) * damp(6, dt);
+      this.target.set(p.x + fx * v.look, p.y + (nose ? 0.6 : 1.6) + rise * v.look, p.z + fz * v.look);
+      this.roll += (-flight.bank * (nose ? 0.6 : 0.3) - this.roll) * damp(6, dt);
       const ratio = clamp((flight.speed - 80) / 140, 0, 1);
       this.fov += (v.fov + ratio * 15 + this.kick * 9 - this.fov) * damp(4, dt);
     } else if (this.mode === 'death') {

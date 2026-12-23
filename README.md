@@ -36,8 +36,9 @@ The game works offline and is not signed with a paid certificate, so the first t
 
 ## How it plays
 
-The stick chooses a direction, not a turn rate: let go and the jet settles back along the river. Dive at the
-water and it flattens into a skim instead of crashing. That leaves your head free for the fun part.
+The stick points the nose: bank hard across the canyon, or push over into a steep dive and trade height for
+speed. Let go and the jet settles back along the river. Dive at the water and it pulls out into a skim instead of
+crashing. That leaves your head free for the fun part.
 
 - **Close is good.** Near misses, bridges, wall rides and skims raise a multiplier up to ×12 and refill your boost.
 - **Low is good.** Fly above the rim and the radar sees you. Then comes the missile.

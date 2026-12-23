@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { Flight, tuning, SKIM_HEIGHT } from '../src/core/Flight.js';
+import { KeyAxis } from '../src/core/KeyAxis.js';
 import { Canyon } from '../src/world/canyon.js';
 import { Score, rateNear, CHAIN_TIME, MAX_MULTIPLIER } from '../src/core/Score.js';
 
@@ -13,6 +14,18 @@ const fresh = (seed = 1, d = 0) => {
   flight.reset(canyon, tuning(mid), d);
   return { canyon, flight };
 };
+
+describe('keys', () => {
+  it('ease in, and keep the push when swapping sides', () => {
+    const axis = new KeyAxis();
+    expect(axis.read(1, 0)).toBe(0.5);
+    expect(axis.read(1, 100)).toBeCloseTo(0.7);
+    expect(axis.read(1, 300)).toBe(1);
+    expect(axis.read(-1, 316)).toBe(-1);
+    expect(axis.read(0, 332)).toBe(0);
+    expect(axis.read(-1, 900)).toBe(-0.5);
+  });
+});
 
 describe('flight', () => {
   it('follows the river with hands off the stick', () => {
@@ -36,6 +49,30 @@ describe('flight', () => {
     run(flight, 0.5, { x: 1, y: 0, boost: false });
     expect(flight.position.x - canyon.centerX(flight.d)).toBeGreaterThan(12);
     expect(flight.bank).toBeGreaterThan(0.9);
+  });
+
+  it('points the nose well down, gains speed and pulls out over the water', () => {
+    const { flight } = fresh();
+    flight.position.y = 120;
+    const before = flight.speed;
+    run(flight, 0.8, { x: 0, y: -1, boost: false });
+    expect(flight.pitch).toBeLessThan(-0.7);
+    expect(flight.climb).toBeLessThan(-55);
+    run(flight, 0.4, { x: 0, y: -1, boost: false });
+    expect(flight.speed).toBeGreaterThan(before + 4);
+    run(flight, 2.5, { x: 0, y: -1, boost: false });
+    expect(flight.pitch).toBeGreaterThan(-0.1);
+    expect(flight.position.y).toBeGreaterThan(SKIM_HEIGHT * 0.5);
+  });
+
+  it('swings the nose far to the side, both ways, and comes back when released', () => {
+    const { canyon, flight } = fresh();
+    run(flight, 0.8, { x: 1, y: 0, boost: false });
+    expect(flight.yaw - canyon.heading(flight.d)).toBeGreaterThan(0.7);
+    run(flight, 0.6, { x: -1, y: 0, boost: false });
+    expect(flight.yaw - canyon.heading(flight.d)).toBeLessThan(-0.5);
+    run(flight, 1.5, { x: 0, y: 0, boost: false });
+    expect(Math.abs(flight.turn.x)).toBeLessThan(0.03);
   });
 
   it('respects the ceiling', () => {
