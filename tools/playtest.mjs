@@ -1,14 +1,14 @@
 // A bot plays every mode faster than real time and reports what happened.
 // node tools/playtest.mjs <url> [game seconds per run] [seeds,comma,separated] [modes,comma,separated]
 import { chromium } from 'playwright-core';
-const [url, seconds = '90', seeds = '1,2', modes = 'endless,race,rockfall,zen'] = process.argv.slice(2);
+const [url, seconds = '90', seeds = '1,2', modes = 'endless,race,rockfall,daily,zen'] = process.argv.slice(2);
 const browser = await chromium.launch({
   channel: 'chrome', headless: true,
   args: ['--use-angle=vulkan', '--ozone-platform=x11', '--ignore-gpu-blocklist'],
   ignoreDefaultArgs: ['--enable-unsafe-swiftshader', '--disable-gpu'],
 });
 let failed = false;
-for (const seed of seeds.split(',')) {
+await Promise.all(seeds.split(',').map(async (seed) => {
   const page = await browser.newPage({ viewport: { width: 640, height: 360 } });
   page.on('pageerror', (e) => { failed = true; console.log('[pageerror]', e.stack || e.message); });
   page.on('console', (m) => m.type() === 'error' && console.log('[console]', m.text()));
@@ -56,6 +56,6 @@ for (const seed of seeds.split(',')) {
     console.log(seed, mode, JSON.stringify(r));
   }
   await page.close();
-}
+}));
 await browser.close();
 process.exit(failed ? 1 : 0);

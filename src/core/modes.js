@@ -16,7 +16,7 @@ export const MODES = [
     id: 'rockfall', icon: '☄',
     name: { en: 'Rockfall', es: 'Avalancha' },
     desc: { en: 'The mountains are coming down. Only one hull point.', es: 'Las montañas se vienen abajo. Solo un punto de casco.' },
-    obstacles: { rocks: 3, structures: 0.35, gates: 0, pickups: 0.8 }, hull: 1, radar: true, best: 'score',
+    obstacles: { rocks: 3, structures: 0.5, gates: 0, pickups: 0.8 }, hull: 1, radar: true, best: 'score',
   },
   {
     id: 'daily', icon: '☀',

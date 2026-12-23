@@ -14,7 +14,7 @@ import { Score, rateNear, CHAIN_TIME } from './Score.js';
 import { CameraRig } from './CameraRig.js';
 import { Input } from './Input.js';
 import { Autopilot } from './Autopilot.js';
-import { msg } from './strings.js';
+import { msg, hasMsg } from './strings.js';
 import { clamp, damp, hashString } from './rng.js';
 
 const RADAR_FILL = 3.2; // seconds above the rim before they fire
@@ -187,7 +187,9 @@ export class Game {
     this.slowFrames = 0;
     this.renderer.shadowMap.enabled = q !== 'low';
     this.world.setQuality(q);
-    this.obstacles.setQuality(q);
+    // Changing it rebuilds what is on screen: never in the middle of a run.
+    if (this.state === 'playing') this.obstaclesStale = true;
+    else this.obstacles.setQuality(q);
     this.fx.setQuality(q);
     this.resize();
   }
@@ -238,9 +240,14 @@ export class Game {
       this.canyon = new Canyon(seed);
       this.world.reset(this.canyon);
     }
+    if (this.obstaclesStale) {
+      this.obstaclesStale = false;
+      this.obstacles.setQuality(this.quality);
+    }
     this.obstacles.configure(obstacles);
     this.obstacles.reset(this.canyon);
     this.world.prime(this.startD);
+    this.obstacles.prime(this.startD, this.time);
     this.primed = true;
     this.fx.reset();
   }
@@ -532,7 +539,7 @@ export class Game {
           score.bridges++;
           const tight = e.clearance < 4 ? 2 : e.clearance < 8 ? 1 : 0;
           flight.boost = Math.min(1, flight.boost + 0.12 + tight * 0.06);
-          const key = ['bridge', 'arch', 'tunnel'].includes(e.kind) ? e.kind : tight === 2 ? 'needle' : 'pass';
+          const key = tight === 2 ? 'needle' : hasMsg(e.kind) ? e.kind : 'pass';
           this.reward(key, 200 + tight * 150, 0.5 + tight * 0.5, 'bridge');
           audio.play('bridge');
           fx.nearMiss(flight.position, 0.5);

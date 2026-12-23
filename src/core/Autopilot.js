@@ -33,6 +33,8 @@ export class Autopilot {
     const low = this.show ? 7 : 16;
     const { tune, position: p } = flight;
     const probe = obstacles.probe?.bind(obstacles);
+    const gate = obstacles.nextGate?.();
+    const gateT = gate ? clamp((p.z - gate.z) / flight.speed, 0, 3) : 0;
     for (const [sx, sy] of TRIES) {
       let danger = 0;
       let endU = 0;
@@ -54,7 +56,14 @@ export class Autopilot {
         endY = y;
       }
       const comfort = -Math.abs(endU) * 0.02 - Math.abs(endY - low) * (this.show ? 0.35 : 0.05) - Math.abs(sx) * 0.3 - Math.abs(sy) * 0.3;
-      const value = comfort - danger;
+      let value = comfort - danger;
+      if (gateT > 0.05) {
+        // Race: where would this stick leave us when we reach the gate?
+        const lag = Math.min(gateT, 0.7);
+        const missX = gate.x - canyon.centerX(-gate.z) - (p.x - canyon.centerX(flight.d)) - sx * tune.lateral * lag;
+        const missY = gate.y - p.y - sy * tune.vertical * lag;
+        value -= Math.hypot(missX, missY) * 0.25;
+      }
       if (value > best) {
         best = value;
         risk = danger;
