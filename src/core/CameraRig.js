@@ -98,8 +98,8 @@ export class CameraRig {
     // Slide the picture sideways so the jet clears the menu panel.
     this.shift += (wantShift - this.shift) * damp(6, dt);
     cam.fov = MathUtils.clamp(this.fov, 30, 105);
-    const w = innerWidth;
-    const h = innerHeight;
+    const h = 1000; // only the proportions matter
+    const w = h * cam.aspect;
     if (Math.abs(this.shift) > 0.002) cam.setViewOffset(w, h, this.shift * w, 0, w, h);
     else if (cam.view?.enabled) cam.clearViewOffset();
     cam.updateProjectionMatrix();

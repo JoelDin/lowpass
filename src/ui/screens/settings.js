@@ -1,4 +1,5 @@
 import { LANGUAGES, formatNumber } from '../i18n.js';
+import { stageSpan, toStage } from '../../core/stage.js';
 
 const slider = (key, min = 0, max = 1) => ({ key, type: 'slider', min, max });
 const toggle = (key) => ({ key, type: 'toggle' });
@@ -107,8 +108,8 @@ export default {
     if (!el || (event.type === 'pointermove' && !el.hasPointerCapture(event.pointerId))) return;
     if (event.type === 'pointerdown') el.setPointerCapture(event.pointerId);
     const { min, max } = ITEMS.get(el.dataset.setting);
-    const box = el.querySelector('i').getBoundingClientRect();
-    const x = Math.min(1, Math.max(0, (event.clientX - box.left) / box.width));
+    const box = stageSpan(el.querySelector('i'));
+    const x = Math.min(1, Math.max(0, (toStage(event.clientX, event.clientY).x - box.left) / box.width));
     const value = Math.round((min + x * (max - min)) * 20) / 20;
     if (value !== ui.save.data.settings[el.dataset.setting]) ui.setSetting(el.dataset.setting, value);
   },
