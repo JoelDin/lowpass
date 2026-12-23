@@ -12,6 +12,7 @@ export class Autopilot {
     this.stick = { x: 0, y: 0, boost: false };
     this.points = Array.from({ length: 5 }, () => new Vector3());
     this.timer = 0;
+    this.show = false; // fly for the camera: lower, faster, with boost
   }
 
   /** Gentle cruise for the menu: middle of the river, lazy swaying. */
@@ -28,6 +29,8 @@ export class Autopilot {
     if (this.timer > 0) return this.stick;
     this.timer = 0.06;
     let best = -Infinity;
+    let risk = 0;
+    const low = this.show ? 7 : 16;
     const { tune, position: p } = flight;
     const probe = obstacles.probe?.bind(obstacles);
     for (const [sx, sy] of TRIES) {
@@ -50,14 +53,16 @@ export class Autopilot {
         endU = u;
         endY = y;
       }
-      const comfort = -Math.abs(endU) * 0.02 - Math.abs(endY - 16) * 0.05 - Math.abs(sx) * 0.3 - Math.abs(sy) * 0.3;
+      const comfort = -Math.abs(endU) * 0.02 - Math.abs(endY - low) * (this.show ? 0.35 : 0.05) - Math.abs(sx) * 0.3 - Math.abs(sy) * 0.3;
       const value = comfort - danger;
       if (value > best) {
         best = value;
+        risk = danger;
         this.stick.x = sx;
         this.stick.y = sy;
       }
     }
+    this.stick.boost = this.show && risk < 6 && flight.boost > (flight.boosting ? 0.15 : 0.7);
     return this.stick;
   }
 }

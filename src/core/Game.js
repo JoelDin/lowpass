@@ -70,6 +70,7 @@ export class Game {
     this.scratch = { a: new THREE.Vector3(), b: new THREE.Vector3(), n: new THREE.Vector3() };
     this.hud = {};
     this.bot = params.has('bot');
+    this.autopilot.show = params.get('bot') === 'show';
     this.bindEvents();
   }
 
@@ -159,6 +160,7 @@ export class Game {
   onMute() {
     this.muted = !this.muted;
     this.applyVolumes();
+    if (this.state === 'playing') this.ui.popup(msg(this.lang, this.muted ? 'muted' : 'unmuted'), 'biome');
   }
 
   applyVolumes() {
@@ -267,7 +269,7 @@ export class Game {
     const seed = mode.daily ? hashString(`lowpass ${this.day}`) : this.newSeed();
     this.startD = Number(this.params.get('d') ?? 0);
     this.equip();
-    this.rebuild(seed, { ...mode.obstacles, startAt: this.startD });
+    this.rebuild(seed, { ...mode.obstacles, startAt: this.startD + 520 });
     const tune = tuning(this.spec.stats);
     this.flight.reset(this.canyon, tune, this.startD);
     this.score.reset();
