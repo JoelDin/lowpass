@@ -307,6 +307,7 @@ export class Game {
     this.proximity = 0;
     this.altitude = 24;
     this.runTime = 0;
+    this.deathReason = null;
     this.skimTime = 0;
     this.wallTime = 0;
     this.comboStep = 1;
