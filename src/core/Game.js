@@ -25,6 +25,24 @@ const MAX_PIXELS = { low: 1.3e6, medium: 2.4e6, high: 4.2e6 };
 const LEVELS = ['low', 'medium', 'high'];
 const UP = new THREE.Vector3(0, 1, 0);
 
+/** Blurred outline of a jet seen from above, nose up. */
+function jetShadowTexture() {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 128;
+  const c = canvas.getContext('2d');
+  c.shadowColor = '#fff';
+  c.shadowBlur = 11;
+  // Draw off-canvas and keep only the soft shadow of the shape.
+  c.shadowOffsetX = 256;
+  c.translate(-256, 0);
+  c.beginPath();
+  const half = [[64, 14], [70, 34], [72, 52], [112, 78], [112, 86], [72, 82], [72, 98], [88, 108], [88, 114], [64, 110]];
+  half.forEach(([x, y]) => c.lineTo(x, y));
+  half.reverse().forEach(([x, y]) => c.lineTo(128 - x, y));
+  c.fill();
+  return new THREE.CanvasTexture(canvas);
+}
+
 export class Game {
   constructor({ canvas, uiRoot, params }) {
     this.params = params;
@@ -55,8 +73,8 @@ export class Game {
 
     // Stands in for the real shadow on low quality: without it height is hard to judge.
     this.blob = new THREE.Mesh(
-      new THREE.CircleGeometry(1, 24).rotateX(-Math.PI / 2),
-      new THREE.MeshBasicMaterial({ color: 0x02080c, transparent: true, opacity: 0.35, depthWrite: false, fog: false }),
+      new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2),
+      new THREE.MeshBasicMaterial({ map: jetShadowTexture(), color: 0x02080c, transparent: true, depthWrite: false, fog: false }),
     );
     this.blob.visible = false;
     this.scene.add(this.blob);
@@ -750,9 +768,9 @@ export class Game {
     if (this.blob.visible) {
       const spread = 1 + this.altitude / 40;
       this.blob.position.set(flight.position.x, f.surfaceY + 0.4, flight.position.z);
-      this.blob.scale.set(4.6 * spread * (0.35 + 0.65 * Math.abs(Math.cos(flight.bank))), 1, 5.5 * spread);
+      this.blob.scale.set(6 * spread * (0.35 + 0.65 * Math.abs(Math.cos(flight.bank))), 1, 7.5 * spread);
       this.blob.rotation.y = -flight.yaw;
-      this.blob.material.opacity = 0.4 * (1 - this.altitude / 60);
+      this.blob.material.opacity = 0.6 * (1 - this.altitude / 60);
     }
   }
 
