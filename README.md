@@ -77,7 +77,8 @@ earn with score, distance or coins.
 | Restart · Pause · Mute · Fullscreen | <kbd>R</kbd> · <kbd>Esc</kbd> · <kbd>M</kbd> · <kbd>F</kbd> | | Start |
 
 Up climbs by default; you can invert it in Settings, along with sensitivity, quality, units, screen shake and
-language (English and Spanish). There are touch controls for phones in landscape.
+language (English and Spanish). On a phone there are touch controls: hold it sideways and the
+picture follows, even with the auto-rotation switched off.
 
 ## Run it from source
 

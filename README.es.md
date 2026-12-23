@@ -62,6 +62,8 @@ se gana con puntos, distancia o monedas.
 | Cámara | <kbd>C</kbd> | | <kbd>Y</kbd> |
 | Reiniciar · Pausa · Sonido · Pantalla completa | <kbd>R</kbd> · <kbd>Esc</kbd> · <kbd>M</kbd> · <kbd>F</kbd> | | Start |
 
+En el móvil hay controles táctiles: ponlo de lado y la imagen te sigue, aunque tengas el giro automático apagado.
+
 ## Desde el código
 
 Necesitas [Node.js](https://nodejs.org) 22 o posterior.
