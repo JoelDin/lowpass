@@ -33,7 +33,7 @@ export class Game {
     this.autoQuality = settings.quality === 'auto';
     this.quality = params.get('quality') ?? (this.autoQuality ? 'high' : settings.quality);
 
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: this.quality === 'low', powerPreference: 'high-performance' });
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.scene = new THREE.Scene();
@@ -713,6 +713,8 @@ export class Game {
     f.overWater = this.overWater ?? true;
     f.turn = flight.steerX;
     f.time = this.time;
+    f.jetVisible = this.jetHolder.visible;
+    f.damage = this.state === 'playing' && this.maxHull > 1 && this.hull === 1 ? 0.5 : 0;
     if (this.state === 'menu') this.senseGround();
     fx.update(dt, f);
   }
