@@ -42,7 +42,7 @@ export const JETS = [
   {
     id: 'tramontana', name: 'Tramontana', code: 'TR',
     tagline: { en: 'Canard delta. Rolls like it has nowhere else to be.', es: 'Ala delta con canards. Alabea como si no pesara.' },
-    unlock: { type: 'score', value: 15000 },
+    unlock: { type: 'score', value: 20000 },
     stats: { speed: 3, agility: 5, boost: 3, hull: 2 },
     liveries: [
       { id: 'glaciar', name: 'Glaciar', primary: '#e4edf2', secondary: '#7fb4cf', accent: '#0d5c8c', pattern: 'mosaic', finish: 'satin', number: '28', wear: 0.3 },
@@ -66,7 +66,7 @@ export const JETS = [
   {
     id: 'ostro', name: 'Ostro', code: 'OS',
     tagline: { en: 'Forward-swept experiment. Wants to turn before you do.', es: 'Experimento de ala en flecha invertida. Gira antes de que lo pienses.' },
-    unlock: { type: 'score', value: 40000 },
+    unlock: { type: 'score', value: 60000 },
     stats: { speed: 4, agility: 5, boost: 3, hull: 2 },
     liveries: [
       { id: 'prototipo', name: 'Prototipo', primary: '#f1f3f3', secondary: '#1f4fd1', accent: '#e3262e', pattern: 'chevron', finish: 'gloss', number: 'X9', ink: '#15181d', wear: 0.25 },
@@ -90,7 +90,7 @@ export const JETS = [
   {
     id: 'solano', name: 'Solano', code: 'SO',
     tagline: { en: 'Twin-pod racer built for one thing. Hold on.', es: 'Aparato de carreras de doble góndola, hecho para una sola cosa. Agárrate.' },
-    unlock: { type: 'score', value: 120000 },
+    unlock: { type: 'score', value: 200000 },
     stats: { speed: 5, agility: 4, boost: 5, hull: 2 },
     flame: { core: 0x7fd8ff, sheath: 0x2f7dff },
     liveries: [
