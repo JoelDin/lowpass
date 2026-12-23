@@ -1,5 +1,6 @@
 // Keyboard, mouse, gamepad and touch, merged into one stick.
 import { clamp } from './rng.js';
+import { stageSize, toStage } from './stage.js';
 
 const KEYS = {
   ArrowLeft: 'left', KeyA: 'left',
@@ -50,16 +51,18 @@ export class Input {
     });
 
     addEventListener('pointermove', (e) => {
+      const p = toStage(e.clientX, e.clientY);
       if (e.pointerType === 'touch') {
         if (e.pointerId === this.touch.id) {
-          this.touch.x = clamp((e.clientX - this.touch.x0) / 70, -1, 1);
-          this.touch.y = clamp((e.clientY - this.touch.y0) / 70, -1, 1);
+          this.touch.x = clamp((p.x - this.touch.x0) / 70, -1, 1);
+          this.touch.y = clamp((p.y - this.touch.y0) / 70, -1, 1);
         }
         return;
       }
-      const r = Math.min(innerWidth, innerHeight) * 0.42;
-      this.mouse.x = clamp((e.clientX - innerWidth / 2) / r, -1, 1);
-      this.mouse.y = clamp((e.clientY - innerHeight / 2) / r, -1, 1);
+      const { w, h } = stageSize();
+      const r = Math.min(w, h) * 0.42;
+      this.mouse.x = clamp((p.x - w / 2) / r, -1, 1);
+      this.mouse.y = clamp((p.y - h / 2) / r, -1, 1);
       if (Math.abs(e.movementX) + Math.abs(e.movementY) > 1) this.mouse.active = true;
     });
     addEventListener('pointerdown', (e) => {
@@ -69,8 +72,9 @@ export class Input {
       else if (button) this.onAction('roll');
       else if (e.target.closest?.('button')) return;
       else if (e.pointerType === 'touch') {
-        if (e.clientX < innerWidth * 0.6 && this.touch.id === null) {
-          Object.assign(this.touch, { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: 0, y: 0 });
+        const p = toStage(e.clientX, e.clientY);
+        if (p.x < stageSize().w * 0.6 && this.touch.id === null) {
+          Object.assign(this.touch, { id: e.pointerId, x0: p.x, y0: p.y, x: 0, y: 0 });
         }
       } else if (this.settings().mouse) {
         this.mouse.active = true;

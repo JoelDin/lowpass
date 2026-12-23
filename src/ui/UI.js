@@ -7,6 +7,7 @@
 //   [data-adjust]  a control that uses left and right for its own value
 //   [data-action]  what a click or "confirm" does, see #act()
 import './ui.css';
+import { stageSpan } from '../core/stage.js';
 import { Hud } from './Hud.js';
 import { formatDistance, formatNumber, translate } from './i18n.js';
 import { icon, key } from './icons.js';
@@ -366,6 +367,6 @@ function navItems(row) {
 }
 
 function centreX(el) {
-  const box = el.getBoundingClientRect();
-  return box.left + box.width / 2;
+  const { left, width } = stageSpan(el);
+  return left + width / 2;
 }

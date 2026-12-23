@@ -15,6 +15,7 @@ import { CameraRig } from './CameraRig.js';
 import { Input } from './Input.js';
 import { Autopilot } from './Autopilot.js';
 import { msg, hasMsg } from './strings.js';
+import { holdLandscape, isHandheld, stageSize } from './stage.js';
 import { clamp, damp, hashString } from './rng.js';
 
 const RADAR_FILL = 3.2; // seconds above the rim before they fire
@@ -56,7 +57,7 @@ export class Game {
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
     if (this.autoQuality && !params.has('quality')) this.quality = this.guessQuality();
     this.scene = new THREE.Scene();
-    this.camera = new THREE.PerspectiveCamera(64, innerWidth / innerHeight, 0.5, 9000);
+    this.camera = new THREE.PerspectiveCamera(64, 16 / 9, 0.5, 9000);
 
     this.seed = this.newSeed();
     this.canyon = new Canyon(this.seed);
@@ -133,7 +134,10 @@ export class Game {
 
   bindEvents() {
     const { ui, input } = this;
-    ui.on('play', ({ mode }) => this.play(mode));
+    ui.on('play', ({ mode }) => {
+      this.fillPhone();
+      this.play(mode);
+    });
     ui.on('resume', () => this.resume());
     ui.on('restart', () => this.play(this.mode.id));
     ui.on('menu', () => this.toMenu());
@@ -154,6 +158,7 @@ export class Game {
     addEventListener('pointerdown', unlock);
     addEventListener('keydown', unlock);
     addEventListener('resize', () => this.resize());
+    document.addEventListener('fullscreenchange', holdLandscape);
     document.addEventListener('visibilitychange', () => document.hidden && this.pause());
   }
 
@@ -191,6 +196,13 @@ export class Game {
     else document.documentElement.requestFullscreen?.().catch(() => {});
   }
 
+  /** Phones play in full screen, held sideways. Asked once: whoever leaves it meant to. */
+  fillPhone() {
+    if (this.askedToFill || !isHandheld()) return;
+    this.askedToFill = true;
+    if (!document.fullscreenElement) this.toggleFullscreen();
+  }
+
   onSetting(key, value) {
     if (key === 'quality') {
       this.autoQuality = value === 'auto';
@@ -213,8 +225,7 @@ export class Game {
   }
 
   resize() {
-    const w = innerWidth;
-    const h = innerHeight;
+    const { w, h } = stageSize();
     if (!w || !h || !this.fx) return;
     const dpr = Math.min(devicePixelRatio, PIXEL_RATIO[this.quality], Math.sqrt(MAX_PIXELS[this.quality] / (w * h)));
     this.renderer.setPixelRatio(dpr);

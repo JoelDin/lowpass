@@ -3,7 +3,21 @@
    always means "you are here" or "act now". Corners are cut at 45 degrees, like the typeface.
    Every size is in rem, and the root size follows the window, so the layout scales up to 4K. */
 
-html { font-size: clamp(12px, min(1.12vw, 1.98vh), 46px); }
+/* Hundredths of the stage, which lies on its side when a phone is upright (src/core/stage.js). */
+:root {
+  --vw: 1vw; --vh: 1vh;
+  --safe-x: max(env(safe-area-inset-left), env(safe-area-inset-right));
+  --safe-bottom: env(safe-area-inset-bottom);
+}
+@media (orientation: portrait) and (pointer: coarse), (orientation: portrait) and (any-pointer: coarse) and (max-width: 500px) {
+  :root {
+    --vw: 1vh; --vh: 1vw;
+    --safe-x: max(env(safe-area-inset-top), env(safe-area-inset-bottom));
+    --safe-bottom: env(safe-area-inset-left);
+  }
+}
+
+html { font-size: clamp(12px, min(1.12 * var(--vw), 1.98 * var(--vh)), 46px); }
 
 .lowpass-ui {
   --paper: #f3ecdf;
@@ -17,8 +31,8 @@ html { font-size: clamp(12px, min(1.12vw, 1.98vh), 46px); }
   --body: 'Avenir Next', 'Segoe UI Variable Text', 'Segoe UI', 'Inter', 'Cantarell', 'Noto Sans', system-ui, sans-serif;
   --spring: cubic-bezier(.2, 1.25, .35, 1);
   --out: cubic-bezier(.16, 1, .3, 1);
-  --edge-x: max(2.6rem, env(safe-area-inset-left), env(safe-area-inset-right));
-  --edge-y: max(2.1rem, env(safe-area-inset-bottom));
+  --edge-x: max(2.6rem, var(--safe-x));
+  --edge-y: max(2.1rem, var(--safe-bottom));
   position: fixed;
   inset: 0;
   overflow: hidden;
@@ -70,7 +84,7 @@ html { font-size: clamp(12px, min(1.12vw, 1.98vh), 46px); }
 
 /* loading */
 .loading { background: var(--ink); display: grid; place-items: center; }
-.loading > .loading-box { position: static; width: min(40rem, 72vw); }
+.loading > .loading-box { position: static; width: min(40rem, calc(72 * var(--vw))); }
 .loading .logo { width: 100%; }
 .loading .logo-trail { transform-box: fill-box; transform-origin: 0 50%; animation: trail 1.1s var(--out) both; }
 .loading .logo-jet { animation: jet-in 1.1s var(--out) both; }
@@ -88,9 +102,9 @@ html { font-size: clamp(12px, min(1.12vw, 1.98vh), 46px); }
   background: linear-gradient(0deg, rgb(9 14 21 / .84), transparent);
 }
 .menu { z-index: 0; }
-.menu-top { left: var(--edge-x); top: clamp(1.6rem, 6.5vh, 5rem); width: 27rem; }
+.menu-top { left: var(--edge-x); top: clamp(1.6rem, calc(6.5 * var(--vh)), 5rem); width: 27rem; }
 .menu-top .logo { width: 28.5rem; margin-left: -.42rem; animation: slide-right .6s var(--out) both; }
-.menu-nav { margin-top: clamp(1.4rem, 5vh, 3.2rem); width: 21rem; }
+.menu-nav { margin-top: clamp(1.4rem, calc(5 * var(--vh)), 3.2rem); width: 21rem; }
 .menu-nav > * { animation: slide-right .5s var(--out) both; }
 .menu-nav > :nth-child(1) { animation-delay: .06s; }
 .menu-nav > :nth-child(2) { animation-delay: .1s; }
@@ -164,10 +178,10 @@ kbd svg { width: .72em; height: .72em; fill: currentColor; }
 kbd.pad { border-width: .1em; border-radius: 2em; }
 
 /* modes: flight progress strips */
-.modes .bar { left: var(--edge-x); top: clamp(1.6rem, 6.5vh, 5rem); }
+.modes .bar { left: var(--edge-x); top: clamp(1.6rem, calc(6.5 * var(--vh)), 5rem); }
 :where(.lowpass-ui) h1 { font-size: 2.5rem; line-height: 1.05; letter-spacing: .02em; }
 .modes h1 { animation: slide-right .45s var(--out) both; }
-.strips { left: 0; top: calc(clamp(1.6rem, 6.5vh, 5rem) + 4.6rem); width: min(70rem, 92vw); display: grid; gap: .62rem; }
+.strips { left: 0; top: calc(clamp(1.6rem, calc(6.5 * var(--vh)), 5rem) + 4.6rem); width: min(70rem, calc(92 * var(--vw))); display: grid; gap: .62rem; }
 .strip {
   position: relative; display: grid; grid-template-columns: 6.2rem 1fr 6.4rem 6.4rem 8.2rem 9.2rem; align-items: center;
   height: 6.1rem; margin-right: 1.4rem; background: var(--paper); color: var(--ink);
@@ -212,7 +226,7 @@ kbd.pad { border-width: .1em; border-radius: 2em; }
 /* hangar */
 .hangar { background: linear-gradient(180deg, rgb(9 14 21 / .5), transparent 22%), linear-gradient(0deg, rgb(9 14 21 / .6), transparent 20%); }
 .hangar > .screen-title { left: var(--edge-x); top: 2.1rem; animation: slide-right .45s var(--out) both; }
-.hangar-panel { width: 29rem; max-width: 40vw; justify-content: center; }
+.hangar-panel { width: 29rem; max-width: calc(40 * var(--vw)); justify-content: center; }
 .hangar-pick { display: flex; align-items: center; justify-content: space-between; margin: 0 -.6rem; }
 .step { display: grid; place-items: center; width: 3.2rem; height: 3.2rem; transition: background-color .12s; }
 .step .icon { width: 1.9rem; height: 1.9rem; }
@@ -254,7 +268,7 @@ kbd.pad { border-width: .1em; border-radius: 2em; }
 .lock-bar i { display: block; height: 100%; background: var(--orange); transform-origin: 0 50%; }
 
 /* settings */
-.settings-sheet { width: 45rem; max-width: 100vw; padding-bottom: 4.6rem; }
+.settings-sheet { width: 45rem; max-width: calc(100 * var(--vw)); padding-bottom: 4.6rem; }
 .settings-sheet h1, .help-sheet h1 { margin-bottom: 1.1rem; }
 .settings-groups { margin: 0 -1rem; padding: 0 1rem; }
 .settings-groups section { display: grid; grid-template-columns: 7.6rem 1fr; padding-top: .55rem; margin-bottom: .75rem; border-top: 1px solid var(--line); }
@@ -289,7 +303,7 @@ kbd.pad { border-width: .1em; border-radius: 2em; }
 .settings > .hints, .help > .hints { color: var(--ink); }
 
 /* help */
-.help-sheet { width: min(66rem, 100vw); padding-bottom: 4.4rem; }
+.help-sheet { width: min(66rem, calc(100 * var(--vw))); padding-bottom: 4.4rem; }
 .controls { width: 100%; border-collapse: collapse; }
 .controls th { font: 400 .92rem/1.2 var(--display); letter-spacing: .07em; text-transform: uppercase; text-align: left; color: var(--ink-soft); padding: 0 1rem .6rem 0; }
 .controls tbody th { font: 400 1.08rem/1.2 var(--body); letter-spacing: 0; text-transform: none; color: var(--ink); padding: 0 1rem 0 0; }
@@ -322,7 +336,7 @@ kbd.pad { border-width: .1em; border-radius: 2em; }
 
 /* results */
 .gameover { background: linear-gradient(90deg, rgb(9 14 21 / .5), transparent 80%); }
-.report { width: 44rem; max-width: 100vw; justify-content: center; }
+.report { width: 44rem; max-width: calc(100 * var(--vw)); justify-content: center; }
 .report header { display: flex; justify-content: space-between; align-items: center; padding-bottom: .8rem; border-bottom: 2px solid var(--ink); font: 400 1rem/1.2 var(--display); letter-spacing: .06em; text-transform: uppercase; }
 .report-mode { display: flex; gap: .6rem; align-items: center; }
 .report-reason { margin-top: 1.5rem; font: 700 1.5rem/1.2 var(--display); text-transform: uppercase; letter-spacing: .03em; }
@@ -497,8 +511,8 @@ kbd.pad { border-width: .1em; border-radius: 2em; }
 /* --------------------------------------------------------- small screens */
 
 /* Phones on their side: about 32rem of height for everything. */
-@media (max-height: 480px) {
-  .lowpass-ui { --edge-x: max(1.6rem, env(safe-area-inset-left), env(safe-area-inset-right)); --edge-y: 1.3rem; }
+@media (max-height: 480px), (orientation: portrait) and (any-pointer: coarse) and (max-width: 480px) {
+  .lowpass-ui { --edge-x: max(1.6rem, var(--safe-x)); --edge-y: 1.3rem; }
   .menu-top { top: 1.3rem; }
   .menu-top .logo { width: 20rem; margin-left: -.6rem; }
   .menu-nav { margin-top: 1rem; width: 24rem; display: grid; grid-template-columns: 1fr 1fr; column-gap: 1.6rem; }
@@ -520,7 +534,7 @@ kbd.pad { border-width: .1em; border-radius: 2em; }
   .strip-icon .icon { width: 2rem; height: 2rem; }
   .sheet-left, .sheet-right { padding-top: 1.2rem; }
   .hangar > .screen-title { top: 1.2rem; }
-  .hangar-panel { width: 25rem; max-width: 44vw; padding-bottom: 1.2rem; overflow-y: auto; justify-content: safe center; }
+  .hangar-panel { width: 25rem; max-width: calc(44 * var(--vw)); padding-bottom: 1.2rem; overflow-y: auto; justify-content: safe center; }
   .hangar-pick { height: 2.4rem; }
   .step { height: 2.6rem; }
   .hangar-name { margin-top: .5rem; }
