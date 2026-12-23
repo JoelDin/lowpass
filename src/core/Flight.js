@@ -1,5 +1,6 @@
-// The way the jet handles. Arcade on purpose: the stick chooses a direction, not a
-// turn rate, so letting go always brings you back to flying straight down the canyon.
+// The way the jet handles. Arcade on purpose: the stick points the nose (far to the side,
+// steeply up or down), the jet follows it, and letting go brings it back to level flight
+// down the canyon. Dives gain speed and climbs spend it.
 import { Vector3 } from 'three';
 import { clamp, damp, lerp, smoothstep } from './rng.js';
 import { Canyon } from '../world/canyon.js';
@@ -7,6 +8,20 @@ import { Canyon } from '../world/canyon.js';
 const ROLL_TIME = 0.55;
 const ROLL_COOLDOWN = 0.9;
 export const SKIM_HEIGHT = 1.9;
+const RELEASE = 0.85; // the nose comes back a bit slower than it goes
+const GRIP = 16; // how fast the path catches up with the nose, 1/s
+const PULL_OUT = 4.2; // height over the water to the steepest sink rate allowed there, 1/s
+const BEACH = 1.5; // the cushion also covers sand this high
+const GRAVITY = 34;
+
+/** Critically damped spring, exact for any time step. `s` is { x, v }. */
+function spring(s, target, w, dt) {
+  const e = Math.exp(-w * dt);
+  const off = s.x - target;
+  const c = s.v + w * off;
+  s.x = target + (off + c * dt) * e;
+  s.v = (s.v - w * c * dt) * e;
+}
 
 /** Turn 1..5 garage stats into physics. */
 export function tuning(stats) {
@@ -14,9 +29,11 @@ export function tuning(stats) {
   return {
     cruise: lerp(80, 94, k(stats.speed)),
     topCruise: lerp(136, 160, k(stats.speed)),
-    lateral: lerp(48, 68, k(stats.agility)),
-    vertical: lerp(38, 52, k(stats.agility)),
-    response: lerp(4.6, 7.6, k(stats.agility)),
+    // Furthest the nose goes from the canyon's heading and from level, in radians.
+    turn: lerp(0.86, 1.08, k(stats.agility)),
+    climb: lerp(0.7, 0.86, k(stats.agility)),
+    dive: lerp(0.86, 1.05, k(stats.agility)),
+    response: lerp(7.6, 11.5, k(stats.agility)),
     boostGain: lerp(1.32, 1.52, k(stats.boost)),
     boostDrain: lerp(0.34, 0.2, k(stats.boost)),
     hull: 2 + Math.round((stats.hull - 1) / 2),
@@ -35,6 +52,11 @@ export class Flight {
     this.canyon = canyon;
     this.tune = tune;
     this.speed = tune.cruise;
+    this.turn = { x: 0, v: 0 }; // nose, from the canyon's heading
+    this.tilt = { x: 0, v: 0 }; // nose, from level
+    this.pathTurn = 0; // the same two angles for where the jet is really going
+    this.pathTilt = 0;
+    this.lowest = 0;
     this.lat = 0; // speed across the canyon, m/s
     this.climb = 0; // vertical speed, m/s
     this.yaw = canyon ? canyon.heading(d) : 0;
@@ -74,8 +96,9 @@ export class Flight {
   bounce(normal, strength) {
     this.knock.x = normal.x * strength;
     this.knock.y = Math.max(normal.y, 0.15) * strength * 0.8;
-    this.lat *= 0.2;
-    this.climb = Math.max(this.climb * 0.2, 0);
+    this.turn.x = this.pathTurn *= 0.2;
+    this.tilt.x = this.pathTilt = Math.max(this.pathTilt * 0.2, 0.08);
+    this.turn.v = this.tilt.v = 0;
     this.slow = 1.1;
   }
 
@@ -96,35 +119,40 @@ export class Flight {
     let target = cruise * (this.boosting ? tune.boostGain : 1) + this.surge;
     if (this.slow > 0) target *= 0.72;
     this.speed += (target - this.speed) * damp(this.boosting ? 2.6 : 1.5, dt);
+    this.speed -= Math.sin(this.pathTilt) * GRAVITY * dt;
 
     // --- barrel roll: a quick sideways dash
     this.rollCooldown = Math.max(0, this.rollCooldown - dt);
     this.rollT = Math.max(0, this.rollT - dt);
     const dash = this.rollT > 0 ? this.rollDir * 46 * Math.sin((this.rollT / ROLL_TIME) * Math.PI) : 0;
 
-    // --- stick to sideways and vertical speed
-    const grip = Math.sqrt(this.speed / 85); // a bit more authority when faster
-    let wantLat = this.steerX * tune.lateral * grip;
-    let wantClimb = this.steerY * tune.vertical * grip * (this.steerY < 0 ? 1.12 : 1);
+    // --- stick to nose: how far off the canyon's heading, and how far up or down
+    let wantTurn = this.steerX * tune.turn;
+    let wantPitch = this.steerY * (this.steerY < 0 ? tune.dive : tune.climb);
 
     // Soft walls far outside the canyon and above the ceiling.
     const u = p.x - canyon.centerX(d);
-    const limit = canyon.halfWidth(d) + 190;
-    if (Math.abs(u) > limit) wantLat -= Math.sign(u) * Math.min(90, (Math.abs(u) - limit) * 1.2);
-    if (ceiling !== undefined) {
-      const over = p.y - (ceiling - 30);
-      if (over > 0) wantClimb = Math.min(wantClimb, (1 - over / 30) * tune.vertical);
-    }
-    const resp = damp(tune.response, dt);
-    this.lat += (wantLat - this.lat) * resp;
-    this.climb += (wantClimb - this.climb) * resp;
+    const out = Math.abs(u) - canyon.halfWidth(d) - 170;
+    if (out > 0) wantTurn = lerp(wantTurn, -Math.sign(u) * 0.7, Math.min(1, out / 50));
+    if (ceiling !== undefined) wantPitch = Math.min(wantPitch, (ceiling - p.y) / 70);
 
-    // Air cushion over water: diving flattens out into a skim instead of a crash.
-    const overWater = canyon.height(p.x, p.z) < 0;
-    if (overWater) {
-      const minClimb = -(p.y - SKIM_HEIGHT) * 5.5;
-      if (this.climb < minClimb) this.climb = minClimb;
+    spring(this.turn, wantTurn, tune.response * (this.steerX ? 1 : RELEASE), dt);
+    spring(this.tilt, wantPitch, tune.response * (this.steerY ? 1 : RELEASE), dt);
+
+    // Air cushion over water: a dive pulls itself out into a skim instead of a crash.
+    const ground = canyon.height(p.x, p.z);
+    const overWater = ground < BEACH;
+    if (overWater) this.holdAbove(-(p.y - Math.max(ground, 0) - SKIM_HEIGHT) * PULL_OUT);
+    if (ceiling !== undefined) {
+      const most = Math.asin(clamp(((ceiling - p.y) * 2.5) / this.speed, -0.5, 1));
+      if (this.tilt.x > most) { this.tilt.x = most; this.tilt.v = Math.min(this.tilt.v, 0); }
     }
+
+    // The jet goes where the nose points, a moment later: it carves instead of sliding.
+    const grip = damp(GRIP, dt);
+    this.pathTurn += (this.turn.x - this.pathTurn) * grip;
+    this.pathTilt += (this.tilt.x - this.pathTilt) * grip;
+    if (overWater) this.pathTilt = Math.max(this.pathTilt, this.lowest);
 
     // --- integrate, carried along by the bends of the canyon
     const flow = canyon.heading(d + this.speed * 0.12);
@@ -132,24 +160,32 @@ export class Flight {
     const decay = Math.exp(-4 * dt);
     k.x *= decay;
     k.y *= decay;
+    const level = this.speed * Math.cos(this.pathTilt);
+    const ahead = level * Math.cos(this.pathTurn);
+    this.lat = level * Math.sin(this.pathTurn);
+    this.climb = this.speed * Math.sin(this.pathTilt);
     const side = this.lat + dash;
     const c = Math.cos(flow);
     const s = Math.sin(flow);
-    // Sideways motion takes a share of the forward speed, like a real turn.
-    const ahead = Math.sqrt(Math.max(this.speed * this.speed - this.lat * this.lat * 0.5, 900));
     this.velocity.set(s * ahead + c * side + k.x, this.climb + k.y, -c * ahead + s * side);
     p.addScaledVector(this.velocity, dt);
     if (overWater && p.y < SKIM_HEIGHT * 0.6) p.y = SKIM_HEIGHT * 0.6;
 
     // --- attitude, for the model and the camera
-    const v = this.velocity;
-    this.yaw = Math.atan2(v.x - k.x, -v.z);
-    const pitch = Math.atan2(v.y, ahead) * 0.9 + (this.boosting ? 0.02 : 0.035);
-    this.pitch += (pitch - this.pitch) * damp(9, dt);
+    this.yaw = flow + this.turn.x + Math.atan2(dash, this.speed) * 0.6;
+    this.pitch = this.tilt.x + (this.boosting ? 0.02 : 0.035);
     // The bank leads the turn, which is what makes the controls feel immediate.
     const bend = (canyon.heading(d + 40) - canyon.heading(d - 10)) * 1.6;
-    const bank = clamp(this.steerX * 1.12 + (this.lat / tune.lateral) * 0.12 + bend, -1.4, 1.4);
-    this.bank += (bank - this.bank) * damp(tune.response * 1.35, dt);
+    const bank = clamp(this.steerX * 1.05 + this.turn.v * 0.16 + bend, -1.45, 1.45);
+    this.bank += (bank - this.bank) * damp(tune.response * 1.3, dt);
+  }
+
+  /** Keeps the sink rate above `climb` (m/s, negative), raising the nose with it. */
+  holdAbove(climb) {
+    this.lowest = Math.asin(clamp(climb / this.speed, -1, 0.3));
+    if (this.tilt.x >= this.lowest) return;
+    this.tilt.x = this.lowest;
+    this.tilt.v = Math.max(this.tilt.v, 0);
   }
 
   /** Bank including the barrel roll, for the model. */
