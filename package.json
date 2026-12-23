@@ -3,7 +3,11 @@
   "productName": "LOWPASS",
   "version": "1.0.0",
   "description": "Fly a jet low and fast through an endless procedural canyon. Dodge falling rocks, thread bridges, skim the water.",
-  "author": "JoelDin",
+  "author": {
+    "name": "JoelDin",
+    "email": "JoelDin@users.noreply.github.com",
+    "url": "https://github.com/JoelDin"
+  },
   "license": "MIT",
   "type": "module",
   "private": true,
@@ -21,10 +25,8 @@
     "start": "vite build && electron .",
     "dist": "vite build && electron-builder --publish never"
   },
-  "dependencies": {
-    "three": "^0.188.0"
-  },
   "devDependencies": {
+    "three": "^0.188.0",
     "electron": "^45.8.2",
     "electron-builder": "^26.18.0",
     "playwright-core": "^1.66.1",

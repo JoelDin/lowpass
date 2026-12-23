@@ -1,0 +1,35 @@
+appId: io.github.joeldin.lowpass
+productName: LOWPASS
+copyright: MIT, JoelDin
+directories: { output: release, buildResources: electron }
+files: [dist/**, electron/main.cjs, electron/icon.png, package.json]
+electronLanguages: [en, en-US, es]
+artifactName: LOWPASS-${os}-${arch}.${ext}
+win:
+  icon: electron/icon.png
+  target:
+    - { target: nsis, arch: [x64] }
+    - { target: portable, arch: [x64] }
+nsis: { oneClick: false, allowToChangeInstallationDirectory: true, artifactName: LOWPASS-windows-setup.exe }
+portable: { artifactName: LOWPASS-windows-portable.exe }
+mac:
+  icon: electron/icon.png
+  category: public.app-category.arcade-games
+  identity: "-" # ad-hoc signature: Apple Silicon refuses to run unsigned code
+  hardenedRuntime: false
+  target:
+    - { target: dmg, arch: [x64, arm64] }
+dmg: { artifactName: "LOWPASS-macos-${arch}.dmg" }
+linux:
+  icon: electron/icon.png
+  category: Game
+  synopsis: Low and fast through an endless canyon
+  maintainer: JoelDin <JoelDin@users.noreply.github.com>
+  target:
+    - { target: AppImage, arch: [x64] }
+    - { target: deb, arch: [x64] }
+    - { target: rpm, arch: [x64] }
+    - { target: tar.gz, arch: [x64] }
+appImage: { artifactName: LOWPASS-linux.AppImage }
+deb: { artifactName: LOWPASS-linux.deb }
+rpm: { artifactName: LOWPASS-linux.rpm }
